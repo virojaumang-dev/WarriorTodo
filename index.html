@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Warrior To-Do</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--a:#f9c9d6;--b:#cfe3c8;--c:#fdeee9;--ink:#33293a;--accent:#b8466b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--c)}
+.bg{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .7s}
+.bg.on{opacity:1}
+h1,h2,.num{font-family:'Syne',system-ui,sans-serif}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;scrollbar-width:none}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+nav button{flex:1 0 auto;min-height:40px;padding:0 14px;border-radius:99px;background:#ffffff90;font-weight:600;font-size:13px}
+nav button.on{background:var(--ink);color:#fff}
+main{display:grid;gap:14px;padding:0 16px 32px;max-width:1100px;margin:auto}
+@media(min-width:860px){main{grid-template-columns:1fr 1.4fr 1fr;align-items:start}}
+.card{background:#ffffffa8;border:1px solid #fff;border-radius:24px;padding:18px;box-shadow:0 8px 24px #5a3c6418;backdrop-filter:blur(10px);transition:transform .25s,box-shadow .25s}
+@media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #5a3c6428}}
+.date{font-size:13px;font-weight:600;opacity:.7}
+h1{font-size:25px;line-height:1.15;margin:4px 0 12px;overflow-wrap:anywhere}
+h2{font-size:18px;margin-bottom:12px}
+#art{width:100%;max-height:250px;display:block;border-radius:18px}
+blockquote{margin-top:12px;font-size:15px;line-height:1.5}
+cite{display:block;font-size:12px;opacity:.65;margin-top:4px;font-style:normal}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+input[type=text],select{min-height:44px;border-radius:14px;border:1px solid #0000001a;background:#fff;padding:0 12px;width:100%;min-width:0}
+#title{grid-column:1/-1}
+.rep{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.add{min-height:44px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+ul{list-style:none;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px;position:relative}
+li.drag{z-index:2;box-shadow:0 10px 24px #0003;scale:1.02}
+.grip{touch-action:none;cursor:grab;font-size:18px;opacity:.4;padding:6px 2px;user-select:none}
+.body{flex:1;min-width:0}
+.name{font-weight:600;overflow-wrap:anywhere;background:linear-gradient(currentColor,currentColor) 0 55%/0 2px no-repeat;transition:background-size .4s,opacity .4s;display:inline}
+li.done .name{background-size:100% 2px;opacity:.45}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;margin-top:4px}
+.tag{padding:2px 8px;border-radius:99px;background:var(--b)}
+.carry{background:#ffe3a3}
+.dot{width:9px;height:9px;border-radius:50%}
+.p3{background:#e8607a}.p2{background:#efb13c}.p1{background:#62b58f}
+.del{width:36px;height:36px;font-size:20px;opacity:.5}
+.empty{text-align:center;opacity:.6;padding:16px;font-size:14px}
+.ring{width:150px;display:block;margin:auto}
+.ring circle{fill:none;stroke-width:12}
+#arc{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:327;transition:stroke-dashoffset .8s cubic-bezier(.34,1.4,.64,1)}
+.center{text-align:center}
+.num{font-size:34px;font-weight:800}
+#next li{display:list-item;background:none;padding:0;border-radius:0}
+#next{font-size:14px;padding-left:18px;line-height:1.8;list-style:disc;display:block;overflow-wrap:anywhere}
+.side{display:grid;gap:14px}
+.swap{animation:in .6s cubic-bezier(.34,1.45,.64,1) both}
+@keyframes in{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.petal{animation:fall 5s linear infinite}
+@keyframes fall{from{transform:translateY(-30px)}to{transform:translateY(230px) translateX(30px)}}
+.bit{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:9}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg on"></div><div class="bg"></div>
+<nav id="pills"></nav>
+<main>
+ <section class="card" id="hero">
+  <div class="date" id="date"></div><h1 id="theme"></h1>
+  <svg id="art" viewBox="0 0 240 220" role="img"></svg>
+  <blockquote><span id="quote"></span><cite id="by"></cite></blockquote>
+ </section>
+ <section class="card">
+  <h2>Today's quests</h2>
+  <form id="form">
+   <input type="text" id="title" placeholder="Add a task" maxlength="140" aria-label="Task">
+   <select id="cat" aria-label="Category"><option>Work</option><option>Study</option><option>Health</option><option>Personal</option></select>
+   <select id="pri" aria-label="Priority"><option value="3">High priority</option><option value="2" selected>Medium</option><option value="1">Low</option></select>
+   <label class="rep"><input type="checkbox" id="rep"> Repeat daily</label>
+   <button class="add">Add task</button>
+  </form>
+  <ul id="list"></ul>
+ </section>
+ <div class="side">
+  <section class="card center"><h2>Today's progress</h2>
+   <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#00000012"/><circle id="arc" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"/><text id="pct" x="60" y="68" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor"></text></svg>
+   <div id="count" class="date"></div></section>
+  <section class="card center"><h2>Warrior Streak</h2><div class="num" id="streak"></div><div class="date">Finish every task to keep it going</div></section>
+  <section class="card"><h2 id="nextTitle"></h2><ul id="next"></ul></section>
+ </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const skin='#f0c3a0', ink='#33293a';
+const R=(x,y,w,h,f,r=0,t='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" transform="${t}"/>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P=(d,f,s='none',w=0)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const face=C(120,80,24,skin)+C(111,80,2.5,ink)+C(129,80,2.5,ink)+P('M112 91q8 5 16 0','none',ink,2);
+const body=(a,b)=>P('M78 205L90 115q30-18 60 0l12 90z',a)+R(89,150,62,12,b,4);
+const sword=(d)=>P(d,'none','#8d99ae',6);
+const ART={
+ samurai:()=>sword('M170 175Q205 105 208 35')+R(160,168,24,6,ink,3,'rotate(25 172 171)')+body('#c9607a','#5f7a5a')+R(62,112,34,26,'#8fae85',6)+R(144,112,34,26,'#8fae85',6)+face+P('M90 70q30-52 60 0z','#7d3b52')+P('M104 47Q85 20 78 22q8 24 24 34zM136 47q19-27 26-25-8 24-24 34z','#e8bd55')+[30,70,185,215,50,160].map((x,i)=>`<ellipse class="petal" style="animation-delay:-${i*.9}s" cx="${x}" cy="10" rx="6" ry="4" fill="#f293ae"/>`).join(''),
+ general:()=>[20,38,214].map(x=>R(x,20,8,190,'#6fa98a',4)+[60,110,160].map(y=>R(x-2,y,12,4,'#467a62')+P(`M${x+6} ${y}q20-14 28-4-14 12-28 4`,'#8cc3a2')).join('')).join('')+P('M185 205V40','none','#7a4b35',6)+P('M185 18q16 20 0 36-16-16 0-36','#aab4c2')+C(185,58,8,'#d2603f')+body('#d98b6a','#4f8f74')+[128,170,186].map(y=>[100,116,132].map(x=>R(x,y,13,12,'#e8bd55',4)).join('')).join('')+C(82,122,18,'#4f8f74')+C(158,122,18,'#4f8f74')+face+P('M110 96q10 30 20 0-10 6-20 0','#4a3b35')+P('M92 70q28-46 56 0z','#4f8f74')+C(120,40,9,'#d2603f'),
+ rajput:()=>C(120,80,66,'#ffe08a')+sword('M176 170q35-50 20-130')+R(164,164,28,7,'#4b4a8f',3,'rotate(30 178 167)')+body('#f29a45','#4b4a8f')+face+P('M108 88q12-8 24 0-12 12-24 0','#3d2c25')+P('M92 70q-2-36 30-36 34 2 28 36-28-16-58 0','#f06a35')+P('M96 54q28-16 52 2M100 44q22-10 42 4','none','#ffd34d',5)+C(121,56,6,'#4b4a8f')+P('M121 50q-8-30 14-34-2 18-14 34','#fff3c4')+C(76,150,34,'#4b4a8f')+C(76,150,27,'#6664b0')+[[66,140],[86,140],[66,160],[86,160]].map(p=>C(p[0],p[1],4,'#ffd34d')).join(''),
+ spartan:()=>C(120,125,82,'#c8ca8e')+C(120,125,70,'#ead9b5')+P('M65 105Q60 15 150 22q45 8 40 55-25-45-70-30z','#e8826c')+P('M78 175V105q2-60 42-60t42 60v70l-30-14v-45h-8v52h-8v-52h-8v45z','#a7a45f',ink,3)+P('M88 108l26 4-6 14-18-4zM152 108l-26 4 6 14 18-4z',ink),
+ viking:()=>[[30,40],[210,50],[40,180],[205,175],[120,18]].map(p=>P(`M${p[0]-8} ${p[1]}h16M${p[0]} ${p[1]-8}v16`,'none','#fff',3)).join('')+body('#9d8ac7','#5b6f99')+face+P('M96 76q-18 40-4 70M144 76q18 40 4 70','none','#e6b866',11)+P('M92 72q2-44 28-44t28 44z','#b9c6da')+R(90,66,60,9,'#7c8db0',4)+C(158,150,48,'#7c8db0')+C(158,150,41,'#d8ecf8')+P('M158 109v82M117 150h82','none','#b7a6dc',12)+C(158,150,12,'#7c8db0')+P('M28 90v60M28 100l16 12-16 12','none','#6b5b95',5)+P('M214 90v60M214 105l-14-14M214 105l14-14','none','#6b5b95',5),
+ ronin:()=>C(170,55,38,'#fff4c9')+C(184,45,32,'#d9d0f2')+P('M0 195q60-30 120-8t120-5v38H0z','#a9d6d1')+P('M58 188q20-34 62-30 42-4 62 30-62 20-124 0','#6fa8a6')+P('M92 168q0-60 28-62t28 62z','#9a87c4')+C(120,88,22,skin)+P('M108 88q5 4 10 0M123 88q5 4 10 0M112 99q8 4 16 0','none',ink,2)+P('M74 76q46-60 92 0z','#d9b779')+C(120,164,9,skin)+P('M52 200h136','none','#7a5c48',5)
+};
+const THEMES={
+ samurai:{day:'Mon',name:'Japanese Samurai · Bushido Focus',c:['#fbd0dc','#d3e5cb','#b0476a'],q:'Today is victory over yourself of yesterday.',by:'Miyamoto Musashi, The Book of Five Rings (translated)'},
+ general:{day:'Tue',name:'Chinese General · Art of War',c:['#c5e6d3','#f3cdbb','#a64b2f'],q:'Victorious warriors win first and then go to war.',by:'Sun Tzu, The Art of War (translated)'},
+ rajput:{day:'Wed',name:'Rajput & Maratha · Valor',c:['#ffd9a8','#d3d3f6','#4b4a8f'],q:'Courage is taking the next step while the fear is still there.',by:'Daily motto'},
+ spartan:{day:'Thu',name:'Spartan · Endurance',c:['#dfe3bb','#f6d3c4','#7a6a24'],q:'Hold the line a little longer than you think you can.',by:'Daily motto'},
+ viking:{day:'Fri',name:'Norse Shieldmaiden · Momentum',c:['#d0ebf9','#e2d7f5','#5b5a9e'],q:'A moving ship is easier to steer. Keep rowing.',by:'Daily motto'},
+ ronin:{day:'Weekend',name:'Zen Ronin · Reflection',c:['#e0d6f5','#fdf3da','#2f7d7a'],q:'Rest is part of the training.',by:'Daily motto'}
+};
+const KEY='warrior-todo-v1';
+const dayKey=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const shift=(n)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
+const themeFor=d=>['ronin','samurai','general','rajput','spartan','viking','ronin'][d.getDay()];
+const mk=(title,cat,pri,daily)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,cat,pri,daily,done:false,carried:false});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.tasks))S={date:dayKey(),wins:[],tasks:[mk('Plan the three most important things','Work',3,true),mk('Move for 20 minutes','Health',2,true),mk('Read for 15 minutes','Study',1,true)]};
+let current=themeFor(new Date()), picked=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const rollTask=t=>{const missed=!t.done&&t.pri===3;return{...t,done:false,carried:missed}};
+const survivors=list=>list.filter(t=>t.daily||!t.done).map(rollTask);
+function rollover(){
+ const today=dayKey();
+ if(S.date>=today)return false;
+ S.tasks=survivors(S.tasks);S.date=today;save();return true;
+}
+function updateWin(){
+ const all=S.tasks.length>0&&S.tasks.every(t=>t.done);
+ S.wins=S.wins.filter(d=>d!==S.date);
+ if(all)S.wins.push(S.date);
+}
+function streak(){
+ const w=new Set(S.wins);let i=w.has(dayKey())?0:-1,n=0;
+ while(w.has(dayKey(shift(i)))){n++;i--}
+ return n;
+}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+function render(){
+ const list=$('list');list.textContent='';
+ for(const t of S.tasks){
+  const li=el('li',t.done?'done':'');li.dataset.id=t.id;
+  const grip=el('span','grip','⠿');grip.onpointerdown=e=>drag(e,li);
+  const box=el('input');box.type='checkbox';box.checked=t.done;box.setAttribute('aria-label','Complete '+t.title);
+  box.onchange=()=>{
+   if(rollover()){render();return}
+   t.done=box.checked;li.classList.toggle('done',t.done);if(t.done){t.carried=false;burst(box);li.querySelector('.carry')?.remove()}
+   updateWin();save();stats();
+  };
+  const body=el('div','body'),meta=el('div','meta');
+  const dot=el('span','dot p'+t.pri);dot.title=['','Low','Medium','High'][t.pri]+' priority';
+  meta.append(dot,el('span','tag',t.cat));
+  if(t.daily)meta.append(el('span','','↻ Daily'));
+  if(t.carried)meta.append(el('span','tag carry','Carried Over'));
+  body.append(el('span','name',t.title),meta);
+  const del=el('button','del','×');del.setAttribute('aria-label','Delete '+t.title);
+  del.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==t.id);updateWin();save();render()};
+  li.append(grip,box,body,del);list.append(li);
+ }
+ if(!S.tasks.length)list.append(el('li','empty','No tasks yet. Add your first one above.'));
+ stats();
+}
+function stats(){
+ const n=S.tasks.length,d=S.tasks.filter(t=>t.done).length,p=n?Math.round(d/n*100):0;
+ $('arc').style.strokeDashoffset=327*(1-p/100);$('arc').style.opacity=p?1:0;
+ $('pct').textContent=p+'%';$('count').textContent=`${d} of ${n} done`;
+ const s=streak();$('streak').textContent=`🔥 ${s} day${s===1?'':'s'}`;
+ const tm=themeFor(shift(1));
+ $('nextTitle').textContent=`Tomorrow · ${THEMES[tm].day}`;
+ const ul=$('next');ul.textContent='';ul.append(el('li','',THEMES[tm].name));
+ for(const t of survivors(S.tasks))ul.append(el('li','',t.title+(t.carried?' (carries over)':'')));
+}
+function drag(e,li){
+ e.preventDefault();const list=$('list'),g=e.target;g.setPointerCapture(e.pointerId);li.classList.add('drag');
+ let start=e.clientY;
+ g.onpointermove=ev=>{
+  li.style.translate=`0 ${ev.clientY-start}px`;
+  const prev=li.previousElementSibling,next=li.nextElementSibling,r=li.getBoundingClientRect(),mid=r.top+r.height/2;
+  const swap=(other,before)=>{const old=li.offsetTop;
+   // move the neighbour so the dragged node keeps pointer capture
+   list.insertBefore(other,before);start+=li.offsetTop-old;li.style.translate=`0 ${ev.clientY-start}px`};
+  const half=x=>{const b=x.getBoundingClientRect();return b.top+b.height/2};
+  if(prev&&mid<half(prev))swap(prev,li.nextSibling);
+  else if(next&&mid>half(next))swap(next,li);
+ };
+ g.onpointerup=g.onpointercancel=()=>{
+  g.onpointermove=g.onpointerup=g.onpointercancel=null;
+  const order=[...list.children].map(x=>x.dataset.id);
+  S.tasks.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));save();render();
+ };
+}
+function burst(from){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const r=from.getBoundingClientRect();
+ for(let i=0;i<28;i++){
+  const b=el('i','bit');b.style.cssText=`left:${r.left+8}px;top:${r.top+8}px;background:hsl(${Math.random()*360} 80% 72%)`;
+  document.body.append(b);
+  const x=(Math.random()-.5)*220,y=-Math.random()*130-20;
+  b.animate([{transform:'none',opacity:1},{transform:`translate(${x}px,${y}px) rotate(180deg)`,opacity:1,offset:.5},{transform:`translate(${x*1.3}px,${y+150}px) rotate(420deg)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>b.remove();
+ }
+}
+let layer=0;
+function setTheme(k){
+ current=k;const t=THEMES[k],[a,b,acc]=t.c;
+ const root=document.documentElement.style;root.setProperty('--a',a);root.setProperty('--b',b);root.setProperty('--accent',acc);
+ const bgs=document.querySelectorAll('.bg');layer=1-layer;
+ bgs[layer].style.background=`linear-gradient(160deg,${a},#fffaf4 50%,${b})`;bgs[layer].classList.add('on');bgs[1-layer].classList.remove('on');
+ $('theme').textContent=t.name;$('quote').textContent=`“${t.q}”`;$('by').textContent=t.by;
+ $('art').innerHTML=`<rect width="240" height="220" fill="${a}"/>`+ART[k]();$('art').setAttribute('aria-label',t.name);
+ $('date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ document.querySelectorAll('nav button').forEach(x=>{x.classList.toggle('on',x.dataset.k===k);x.setAttribute('aria-pressed',x.dataset.k===k)});
+ for(const e of [$('hero'),$('list')]){e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap');e.onanimationend=()=>e.classList.remove('swap')}
+}
+for(const[k,t]of Object.entries(THEMES)){const b=el('button','',t.day);b.dataset.k=k;b.onclick=()=>{picked=true;setTheme(k)};$('pills').append(b)}
+$('form').onsubmit=e=>{
+ e.preventDefault();const title=$('title').value.trim();if(!title)return;
+ rollover();S.tasks.push(mk(title,$('cat').value,+$('pri').value,$('rep').checked));
+ $('title').value='';$('rep').checked=false;updateWin();save();render();
+};
+function tick(){if(rollover()){picked=false;setTheme(themeFor(new Date()));render()}else if(!picked&&current!==themeFor(new Date())){setTheme(themeFor(new Date()));stats()}}
+setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+rollover();save();setTheme(current);render();
+</script>
+</body>
+</html>
